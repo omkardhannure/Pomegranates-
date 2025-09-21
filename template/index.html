@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomegranate Disease Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<style>
+    
+</style>
+<body>
+    <div class="container">
+        <marquee style="color: rgb(181, 13, 13);">Pomegranate Disease Detection</marquee>
+        <p class="subtitle">Upload a leaf image to detect its health status</p>
+
+        <form id="uploadForm">
+            <input type="file" name="file" id="fileInput" accept="image/*" required>
+            <button type="submit" class="btn">Upload & Predict</button>
+        </form>
+
+        <div id="loading" class="loading hidden">🔍 Analyzing... Please wait</div>
+
+        <div id="result" class="result hidden">
+            <h2>Prediction Result:</h2>
+            <p><b>Disease:</b> <span id="prediction"></span></p>
+            <p><b>Accuracy:</b> <span id="confidence"></span>%</p>
+
+            <div class="images">
+                <div>
+                    <h3>Original</h3>
+                    <img id="normalImage" alt="Normal Image">
+                </div>
+                <div>
+                    <h3>Grayscale</h3>
+                    <img id="bwImage" alt="BW Image">
+                </div>
+                <div>
+                    <h3>Disease Highlighted</h3>
+                    <img id="diseaseImage" alt="Disease Image">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('uploadForm');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loading.classList.remove('hidden');
+            result.classList.add('hidden');
+
+            const formData = new FormData();
+            const fileInput = document.getElementById('fileInput');
+            formData.append("file", fileInput.files[0]);
+
+            try {
+                const response = await axios.post('/predict', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+
+                const data = response.data;
+                document.getElementById('prediction').innerText = data.prediction;
+                document.getElementById('confidence').innerText = (data.confidence * 100).toFixed(2);
+
+                document.getElementById('normalImage').src = "data:image/jpeg;base64," + data.normal_image;
+                document.getElementById('bwImage').src = "data:image/jpeg;base64," + data.bw_image;
+                document.getElementById('diseaseImage').src = "data:image/jpeg;base64," + data.disease_image;
+
+                loading.classList.add('hidden');
+                result.classList.remove('hidden');
+            } catch (error) {
+                loading.innerText = "❌ Error: " + error;
+            }
+        });
+    </script>
+</body>
+</html>
